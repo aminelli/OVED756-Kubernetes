@@ -1,0 +1,19 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  namespace: corso
+  name: test-pod
+  labels:
+    app: test
+    type: pod
+    env: prod
+    app.kubernetes.io/name: myapp
+spec:
+  containers:
+  - name: test-cnt
+    image: hazelcast/hazelcast:latest
+    env:
+    - name: DNS_DOMAIN
+      value: cluster
+    ports:
+    - containerPort: 5701
