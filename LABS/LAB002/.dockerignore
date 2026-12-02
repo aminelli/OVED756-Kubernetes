@@ -1,0 +1,16 @@
+.git
+.gitignore
+.env
+.env.*
+*.pem
+*.key
+*.crt
+
+src/
+tests/
+docs/
+.vscode/
+.idea/
+
+*.log
+.DS_Store
