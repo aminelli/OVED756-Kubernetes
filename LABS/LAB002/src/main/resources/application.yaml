@@ -1,3 +1,16 @@
 spring:
   application:
     name: demo
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: "*"
+  endpoint:
+    shutdown:
+      enable: true
+    health:
+      show-details: always
+      probe:
+        enabled: true

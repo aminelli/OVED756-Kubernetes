@@ -6,7 +6,6 @@
 *.key
 *.crt
 
-src/
 tests/
 docs/
 .vscode/
