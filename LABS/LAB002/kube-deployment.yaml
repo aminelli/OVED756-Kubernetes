@@ -113,3 +113,29 @@ spec:
       port: 80          # Porta del service (interna al cluster)
       targetPort: 8080  # Porta del container che ospita l'app spring boot (su cui è in ascolto tomcat)
       nodePort: 30080   # Porta esposta sui nodi del cluster (per accesso esterno). Nota: il valore deve essere compreso tra 30000 e 32767
+
+---
+
+# ==============================================
+# Ingress
+# ==============================================
+
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: spring-app-ing
+  namespace: corso
+spec:
+  ingressClassName: ngnix
+  rules:
+    - host: spring-app.local
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: spring-app-srv
+                port:
+                  number: 80
+            
