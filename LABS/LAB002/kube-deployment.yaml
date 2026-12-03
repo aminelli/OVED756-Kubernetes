@@ -8,7 +8,7 @@ metadata:
   namespace: corso
   labels:
     app: spring-app
-    version: "1.0"
+    version: "2.0"
 spec:
   replicas: 3
   selector:
@@ -23,7 +23,7 @@ spec:
     metadata:
       labels:
         app: spring-app-pod
-        version: "1.0"
+        version: "2.0"
     spec:
       # Terminazione graceful
       # serve a garantire che springboot abbia il tempo
@@ -31,7 +31,7 @@ spec:
       terminationGracePeriodSeconds: 30
       containers:
         - name: spring-app-cnt
-          image: aminelli/web_app_spring:v1.0
+          image: aminelli/web_app_spring:v2.0
           imagePullPolicy: IfNotPresent
           # porte
           ports:
@@ -51,6 +51,41 @@ spec:
             limits:
               memory: "1024Mi"
               cpu: "1000m"
+          
+          ## GESTIONE PROBES
+
+          # Probe di avvio
+          # attendere che l'app sia pronta
+          startupProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8080
+            initialDelaySeconds: 5
+            failureThreshold: 5
+            periodSeconds: 5
+          # Probe liveness
+          # verifica che l'app sia "viva"; nel caso sia bloccata riavvia il pod
+          livenessProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: 8080
+            initialDelaySeconds: 5
+            failureThreshold: 5
+            periodSeconds: 5
+          # Probe readiness
+          # verifica che l'app sia pronta a ricevere traffico;
+          # se l'app non è pronta, il pod viene escluso dal servizio
+          readinessProbe:
+            httpGet:
+              path: /actuator/health/readiness
+              port: 8080
+            initialDelaySeconds: 10
+            failureThreshold: 5
+            periodSeconds: 15
+
+
+          
+
 
 ---
 
@@ -66,7 +101,7 @@ metadata:
   labels:
     app: spring-app
 spec:
-  type: ClusterIP
+  type: NodePort
   selector:
     # Collega il service ai pod tramite label con filtro: 
     # Key   = app

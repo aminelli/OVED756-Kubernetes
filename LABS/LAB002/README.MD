@@ -37,6 +37,9 @@ docker run -d --name webapp-v1 --hostname webapp-v1 --network net-test  -p 8580:
 # Container di test da Imagine v2
 docker run -d --name webapp-v2 --hostname webapp-v2 --network net-test -p 8580:8080 web_app_spring:v2.0
 
+# Per eliminare definitivamente il Deployment su kubernetes
+kubectl delete -f kube-deployment.yaml
+
 ```
 
 
