@@ -1,0 +1,80 @@
+# ==============================================
+# Deployment
+# ==============================================
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: spring-app-dep
+  namespace: corso
+  labels:
+    app: spring-app
+    version: "1.0"
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: spring-app-pod
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 1 # Max 1 pod non disponibile durante l'aggiornamento
+      maxSurge: 1       # Max 1 pod extra durante l'aggiornamento
+  template:
+    metadata:
+      labels:
+        app: spring-app-pod
+        version: "1.0"
+    spec:
+      # Terminazione graceful
+      # serve a garantire che springboot abbia il tempo
+      # di chiudere le connessioni (es. database) e liberare le risorse
+      terminationGracePeriodSeconds: 30
+      containers:
+        - name: spring-app-cnt
+          image: aminelli/web_app_spring:v1.0
+          imagePullPolicy: IfNotPresent
+          # porte
+          ports:
+            - containerPort: 8080
+              protocol: TCP
+          # variabili di ambiente
+          env:
+            - name: JAVA_OPTS
+              value: "-Xms512m -Xmx1024m"
+            - name: SPRING_PROFILES_ACTIVE
+              value: "prod"
+          # Limiti risorse
+          resources:
+            requests:
+              memory: "512Mi"
+              cpu: "500m"
+            limits:
+              memory: "1024Mi"
+              cpu: "1000m"
+
+---
+
+# ==============================================
+# Service
+# ==============================================
+
+apiVersion: v1
+kind: Service
+metadata:
+  name: spring-app-srv
+  namespace: corso
+  labels:
+    app: spring-app
+spec:
+  type: NodePort
+  selector:
+    # Collega il service ai pod tramite label con filtro: 
+    # Key   = app
+    # Value = spring-app-pod
+    app: spring-app-pod
+  ports:
+    - name: http
+      protocol: TCP
+      port: 80          # Porta del service (interna al cluster)
+      targetPort: 8080  # Porta del container che ospita l'app spring boot (su cui è in ascolto tomcat)
+      nodePort: 30080   # Porta esposta sui nodi del cluster (per accesso esterno). Nota: il valore deve essere compreso tra 30000 e 32767
