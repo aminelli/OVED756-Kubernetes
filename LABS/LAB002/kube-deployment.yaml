@@ -138,4 +138,45 @@ spec:
                 name: spring-app-srv
                 port:
                   number: 80
-            
+
+---
+
+# ==============================================
+# Network policy
+# ==============================================
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+
+metadata:
+  name: spring-app-policy
+  namespace: corso
+spec:
+  podSelector:
+    matchLabels:
+      app: spring-app-pod
+  policyTypes:
+    - Ingress
+    - Egress
+
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: test
+        - ipBlock: 
+            cidr: "192.168.1.0/24"
+      ports:        
+        - protocol: TCP
+          port: 8080
+  
+  egress:
+    - to:
+      - podSelector:
+          matchLabels:
+            app: test
+      ports:
+        - protocol: TCP
+          port: 5432  
+
+
+    
