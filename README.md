@@ -440,7 +440,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\monitoring\deploy-moni
 Lo script:
 
 1. Verifica context, nodi, StorageClass, Deployment e disponibilità di MySQL; crea il namespace `monitoring` se necessario.
-2. Crea e riutilizza i Secret per Grafana e per un account MySQL dedicato `ecommerce_metrics`@`%`. La password è generata casualmente e non è passata negli argomenti; non viene sostituita se esiste già. Se l'account esiste ma manca il Secret, si interrompe invece di modificarlo. L'account viene creato senza privilegi `SELECT` sulle tabelle applicative: l'exporter raccoglie solo status e variabili globali, disabilitando i collector di replica, InnoDB e query response time attivi per default. L'account `%` è raggiungibile da host diversi se la rete lo permette: proteggi l'accesso a MySQL e verifica l'enforcement delle NetworkPolicy.
+2. Crea, se non esiste, il Secret `monitoring-grafana-admin` con utente `admin` e password casuale, e configura Grafana per usarlo. Riutilizza un Secret esistente senza sostituire le credenziali; se manca ma esistono già release Helm o PVC Grafana, si interrompe per evitare di perdere l'accesso. Prepara anche il Secret e l'account MySQL dedicato `ecommerce_metrics`@`%`, senza passare la password negli argomenti. Se l'account esiste ma manca il Secret, si interrompe invece di modificarlo. L'account viene creato senza privilegi `SELECT` sulle tabelle applicative: l'exporter raccoglie solo status e variabili globali, disabilitando i collector di replica, InnoDB e query response time attivi per default. L'account `%` è raggiungibile da host diversi se la rete lo permette: proteggi l'accesso a MySQL e verifica l'enforcement delle NetworkPolicy.
 3. Installa lo stack Helm nel namespace `monitoring`, con dashboard Kubernetes e dashboard e-commerce, e aggiunge le NetworkPolicy per consentire a Prometheus la porta metriche delle app e all'exporter l'accesso a MySQL. Le policy sono additive rispetto a quelle esistenti.
 4. Imposta `METRICS_ENABLED=true` nei tre Deployment e attende il rollout, mantenendo immagini e relative policy di pull invariate. Una modifica del template riavvia i Pod e può causare una breve interruzione. Non elimina né rigenera la PVC MySQL o i Secret dell'applicazione.
 5. Attende e controlla le metriche via API Prometheus. Se rollout o verifica falliscono lo script termina con errore; risorse e rollout già eseguiti restano sul cluster e vanno ispezionati prima di riprovare. Se le immagini non contengono la strumentazione, la verifica delle metriche fallisce: prepara e distribuisci separatamente immagini compatibili.
@@ -459,6 +459,7 @@ Per verificare l'abilitazione delle metriche e i rollout con comandi simulati, s
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tests\test_deploy_app_metrics.ps1
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tests\test_monitoring_helm_pending.ps1
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tests\test_monitoring_grafana_secret.ps1
 ```
 
 ### Accesso a Grafana e dati raccolti
@@ -476,7 +477,7 @@ $encoded = kubectl --context docker-desktop -n monitoring get secret monitoring-
 [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($encoded))
 ```
 
-Il comando mostra la password nel terminale: non condividerla. Dopo un cambio password nell'interfaccia, il Secret conserva la password iniziale e non rappresenta necessariamente quella corrente; il database Grafana è sul PVC.
+Il comando mostra la password nel terminale: non condividerla. Il Secret è creato dallo script, non è il Secret `monitoring-grafana` menzionato nelle note standard del chart Helm, che vengono nascoste perché non adatte a questa configurazione e a PowerShell. Se il deployment si interrompe prima della creazione, il Secret potrebbe non esistere. Dopo un cambio password nell'interfaccia, il Secret conserva la password iniziale e non rappresenta necessariamente quella corrente; il database Grafana è sul PVC.
 
 Prometheus conserva i campioni per 7 giorni. Le tre app espongono su una porta interna separata `9100` contatori HTTP, durata delle richieste e metriche del processo Python; i label usano i template delle route, non URL completi o dati delle richieste. La strumentazione è pensata per il processo Flask singolo usato dalla demo, non per un server multiprocesso. MySQL exporter espone le statistiche globali sulla porta interna `9104`. Lo stack raccoglie anche metriche di oggetti e nodi Kubernetes; la disponibilità dei singoli endpoint del control plane dipende dalla configurazione kind. Non sono raccolti log, trace distribuite o metriche di business. Le metriche non sono autenticate: non pubblicare le porte degli exporter e verifica che il CNI faccia rispettare le NetworkPolicy.
 

@@ -100,7 +100,7 @@ if ($LASTEXITCODE -ne 0 -or ($loginResult -join '').Trim() -ne '1') {
 
 & helm upgrade --install monitoring kube-prometheus-stack --repo https://prometheus-community.github.io/helm-charts `
     --version 69.8.2 --kube-context $Context --namespace monitoring `
-    --values (Join-Path $PSScriptRoot 'values.yaml') --wait --timeout 10m
+    --values (Join-Path $PSScriptRoot 'values.yaml') --wait --timeout 10m --hide-notes
 if ($LASTEXITCODE -ne 0) { throw 'Helm deployment failed; inspect the release before retrying.' }
 foreach ($manifest in @('dashboard.yaml', 'mysql-exporter.yaml', 'app-metrics.yaml')) {
     $null = Invoke-Kubectl @('apply', '-f', (Join-Path $PSScriptRoot $manifest))
@@ -110,3 +110,6 @@ $null = Invoke-Kubectl @('-n', 'monitoring', 'rollout', 'status', 'deployment/ec
 & (Join-Path $PSScriptRoot 'verify-monitoring.ps1') -Context $Context
 Write-Host 'Monitoring resources installed and telemetry verified.'
 Write-Host "Open Grafana with: .\monitoring\open-grafana.ps1 -Context $Context"
+Write-Host 'To read the initial Grafana password in PowerShell (do not share it):'
+Write-Host ('$encoded = kubectl --context ''{0}'' -n monitoring get secret monitoring-grafana-admin -o jsonpath=''{{.data.admin-password}}''' -f $Context.Replace("'", "''"))
+Write-Host '[Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($encoded))'
