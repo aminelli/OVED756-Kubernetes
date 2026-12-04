@@ -429,7 +429,7 @@ Servono Docker Desktop e il cluster avviati, `kubectl`, Helm 3, accesso Internet
 
 I Dockerfile delle tre app impostano `METRICS_ENABLED=true` per default e dichiarano la porta interna `9100`, senza pubblicarla sull'host; anche i manifest Kubernetes impostano esplicitamente la variabile a `true`. Per disabilitare le metriche imposta `false` nel container o nel Deployment; l'applicazione dei manifest o lo script di monitoring la reimpostano a `true`. La modifica dei Dockerfile non aggiorna immagini e Pod già esistenti: costruisci e distribuisci separatamente le nuove immagini quando necessario.
 
-Su questa macchina Helm 3.18.6 è disponibile in `%LOCALAPPDATA%\EcommerceMonitoring\bin`; lo script di deployment aggiunge tale cartella al PATH del processo. L'installazione richiede risorse aggiuntive in Docker Desktop, oltre a spazio per due PVC: 10 GiB per Prometheus e 2 GiB per Grafana. Lo storage local-path non è un backup né storage replicato.
+Su questa macchina Helm 3.18.6 è disponibile in `%LOCALAPPDATA%\EcommerceMonitoring\bin`; lo script di deployment aggiunge tale cartella all'inizio del PATH del processo, dando precedenza a un eventuale Helm installato lì rispetto a quello globale. Il controllo delle release in corso usa `helm list --pending`, disponibile in Helm 3 e 4; il deployment completo è stato verificato con Helm 3. L'installazione richiede risorse aggiuntive in Docker Desktop, oltre a spazio per due PVC: 10 GiB per Prometheus e 2 GiB per Grafana. Lo storage local-path non è un backup né storage replicato.
 
 Con il deployment e-commerce e MySQL già funzionanti:
 
@@ -458,6 +458,7 @@ Per verificare l'abilitazione delle metriche e i rollout con comandi simulati, s
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tests\test_deploy_app_metrics.ps1
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tests\test_monitoring_helm_pending.ps1
 ```
 
 ### Accesso a Grafana e dati raccolti

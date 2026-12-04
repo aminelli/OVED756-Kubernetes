@@ -56,7 +56,7 @@ $nodes = (Invoke-Kubectl @('get', 'nodes', '-o', 'json') | Out-String) | Convert
 if (-not $nodes.items) { throw 'The cluster has no nodes.' }
 $namespace = Invoke-Kubectl @('get', 'namespace', 'monitoring', '--ignore-not-found', '-o', 'name')
 if (-not $namespace) { $null = Invoke-Kubectl @('create', 'namespace', 'monitoring') }
-$releaseJson = & helm --kube-context $Context --namespace monitoring list --all --filter '^monitoring$' -o json
+$releaseJson = & helm --kube-context $Context --namespace monitoring list --pending --filter '^monitoring$' -o json
 if ($LASTEXITCODE -ne 0) { throw 'Cannot inspect the existing Helm release.' }
 $releases = @($releaseJson | ConvertFrom-Json)
 if (@($releases | Where-Object { $_.status -like 'pending-*' }).Count -gt 0) {
