@@ -427,6 +427,8 @@ La directory `monitoring\` contiene la configurazione per Kubernetes su Docker D
 
 Servono Docker Desktop e il cluster avviati, `kubectl`, Helm 3, accesso Internet ai chart e alle immagini dello stack, StorageClass `standard` e privilegi Kubernetes per creare risorse e CRD a livello cluster. Le immagini applicative già distribuite devono contenere la strumentazione Prometheus e la relativa dipendenza: il monitoraggio non le costruisce né le sostituisce. Lo stack usa il chart `kube-prometheus-stack` **69.8.2**, con Prometheus Operator, kube-state-metrics, node-exporter e Grafana. Alertmanager è disabilitato: non viene configurato alcun invio di notifiche. I comandi seguenti usano il context `docker-desktop`; verifica che sia quello desiderato.
 
+I Dockerfile delle tre app impostano `METRICS_ENABLED=true` per default e dichiarano la porta interna `9100`, senza pubblicarla sull'host; anche i manifest Kubernetes impostano esplicitamente la variabile a `true`. Per disabilitare le metriche imposta `false` nel container o nel Deployment; l'applicazione dei manifest o lo script di monitoring la reimpostano a `true`. La modifica dei Dockerfile non aggiorna immagini e Pod già esistenti: costruisci e distribuisci separatamente le nuove immagini quando necessario.
+
 Su questa macchina Helm 3.18.6 è disponibile in `%LOCALAPPDATA%\EcommerceMonitoring\bin`; lo script di deployment aggiunge tale cartella al PATH del processo. L'installazione richiede risorse aggiuntive in Docker Desktop, oltre a spazio per due PVC: 10 GiB per Prometheus e 2 GiB per Grafana. Lo storage local-path non è un backup né storage replicato.
 
 Con il deployment e-commerce e MySQL già funzionanti:

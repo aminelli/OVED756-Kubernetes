@@ -1,7 +1,8 @@
 FROM python:3.12.8-slim-bookworm
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
-    PYTHONUNBUFFERED=1
+    PYTHONUNBUFFERED=1 \
+    METRICS_ENABLED=true
 
 WORKDIR /app
 COPY requirements-app.txt /app/requirements-app.txt
@@ -12,5 +13,5 @@ RUN pip install --no-cache-dir --requirement /app/requirements-app.txt \
 COPY frontend/app /app/app
 COPY monitoring/instrumentation.py /app/monitoring/instrumentation.py
 USER 10001:10001
-EXPOSE 5000
+EXPOSE 5000 9100
 CMD ["flask", "--app", "app:create_app", "run", "--host=0.0.0.0", "--port=5000"]

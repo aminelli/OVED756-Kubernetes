@@ -42,6 +42,8 @@ spec:
             - name: http
               containerPort: 5001
           env:
+            - name: METRICS_ENABLED
+              value: "true"
             - name: BACKOFFICE_SECRET_KEY
               valueFrom:
                 secretKeyRef:

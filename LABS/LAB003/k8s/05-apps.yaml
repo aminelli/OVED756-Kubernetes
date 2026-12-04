@@ -46,6 +46,8 @@ spec:
             - configMapRef:
                 name: ecommerce-config
           env:
+            - name: METRICS_ENABLED
+              value: "true"
             - name: JWT_SECRET_KEY
               valueFrom:
                 secretKeyRef:
@@ -130,6 +132,8 @@ spec:
             - name: http
               containerPort: 5000
           env:
+            - name: METRICS_ENABLED
+              value: "true"
             - name: FLASK_SECRET_KEY
               valueFrom:
                 secretKeyRef:
