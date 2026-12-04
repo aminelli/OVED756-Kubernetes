@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block content %}
+  <h1>Users</h1>
+  <table>
+    <thead><tr><th>ID</th><th>Email</th><th>Role</th><th>Created</th></tr></thead>
+    <tbody>
+      {% for user in users %}
+        <tr><td>{{ user.id }}</td><td>{{ user.email }}</td><td>{{ user.role }}</td><td>{{ user.created_at }}</td></tr>
+      {% else %}
+        <tr><td colspan="4">No users.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+{% endblock %}

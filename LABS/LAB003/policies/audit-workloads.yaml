@@ -1,0 +1,41 @@
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: audit-ecommerce-workloads
+spec:
+  validationActions:
+    - Audit
+  matchConstraints:
+    resourceRules:
+      - apiGroups: ["apps"]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["deployments", "statefulsets", "daemonsets"]
+  validations:
+    - message: "Workloads must require non-root execution without container overrides."
+      expression: >-
+        has(object.spec.template.spec.securityContext) &&
+        has(object.spec.template.spec.securityContext.runAsNonRoot) &&
+        object.spec.template.spec.securityContext.runAsNonRoot &&
+        object.spec.template.spec.containers.all(c,
+          !has(c.securityContext) || !has(c.securityContext.runAsNonRoot) ||
+          c.securityContext.runAsNonRoot) &&
+        (!has(object.spec.template.spec.initContainers) ||
+          object.spec.template.spec.initContainers.all(c,
+            !has(c.securityContext) || !has(c.securityContext.runAsNonRoot) ||
+            c.securityContext.runAsNonRoot))
+    - message: "Containers must disallow privilege escalation."
+      expression: >-
+        object.spec.template.spec.containers.all(c,
+          has(c.securityContext) &&
+          has(c.securityContext.allowPrivilegeEscalation) &&
+          c.securityContext.allowPrivilegeEscalation == false) &&
+        (!has(object.spec.template.spec.initContainers) ||
+          object.spec.template.spec.initContainers.all(c,
+            has(c.securityContext) &&
+            has(c.securityContext.allowPrivilegeEscalation) &&
+            c.securityContext.allowPrivilegeEscalation == false))
+    - message: "Disable service account token automount unless required."
+      expression: >-
+        has(object.spec.template.spec.automountServiceAccountToken) &&
+        object.spec.template.spec.automountServiceAccountToken == false

@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block content %}
+  <h1>Products</h1>
+  <p><a href="{{ url_for('admin.edit_item') }}">Add product</a></p>
+  <table>
+    <thead><tr><th>ID</th><th>Name</th><th>Price</th><th>Stock</th><th>Active</th><th></th></tr></thead>
+    <tbody>
+      {% for item in items %}
+        <tr><td>{{ item.id }}</td><td>{{ item.name }}</td><td>{{ item.price }}</td><td>{{ item.stock }}</td>
+          <td>{{ "Yes" if item.is_active else "No" }}</td>
+          <td><a href="{{ url_for('admin.edit_item', item_id=item.id) }}">Edit</a></td></tr>
+      {% else %}
+        <tr><td colspan="6">No products.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+{% endblock %}

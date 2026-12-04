@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block content %}
+  <h1>Orders</h1>
+  <table>
+    <thead><tr><th>ID</th><th>Customer</th><th>Status</th><th>Total</th><th>Created</th><th>Items</th></tr></thead>
+    <tbody>
+      {% for order in orders %}
+        <tr><td>{{ order.id }}</td><td>{{ order.user_email }}</td><td>{{ order.status }}</td><td>{{ order.total }}</td>
+          <td>{{ order.created_at }}</td><td>
+            {% for item in order['items'] %}{{ item.name }} × {{ item.quantity }}{% if not loop.last %}, {% endif %}{% endfor %}
+          </td></tr>
+      {% else %}
+        <tr><td colspan="6">No orders.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+{% endblock %}

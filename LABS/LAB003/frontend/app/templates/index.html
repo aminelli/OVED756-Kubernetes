@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Products - Demo Store{% endblock %}
+{% block content %}
+  <h1>Products</h1>
+  {% for item in items %}
+    <section class="item">
+      <div>
+        <h2>{{ item.name }}</h2>
+        <p>{{ item.description }}</p>
+        <p>€{{ item.price }} · {{ item.stock }} in stock</p>
+      </div>
+      {% if session.get('access_token') and item.stock > 0 %}
+        <form method="post" action="{{ url_for('web.place_order') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="item_id" value="{{ item.id }}">
+          <button type="submit">Order one</button>
+        </form>
+      {% endif %}
+    </section>
+  {% else %}
+    <p>No products are currently available.</p>
+  {% endfor %}
+{% endblock %}

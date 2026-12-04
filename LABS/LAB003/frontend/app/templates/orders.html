@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}My orders - Demo Store{% endblock %}
+{% block content %}
+  <h1>My orders</h1>
+  {% for order in orders %}
+    <article>
+      <h2>Order #{{ order.id }} · {{ order.status }} · €{{ order.total }}</h2>
+      <ul>{% for item in order.items %}<li>{{ item.quantity }} × {{ item.name }} (€{{ item.unit_price }})</li>{% endfor %}</ul>
+    </article>
+  {% else %}
+    <p>You have no orders yet.</p>
+  {% endfor %}
+{% endblock %}

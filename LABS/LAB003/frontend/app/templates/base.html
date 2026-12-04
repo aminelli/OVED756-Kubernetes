@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Demo Store{% endblock %}</title>
+    <style>
+      body { font-family: system-ui, sans-serif; max-width: 900px; margin: 2rem auto; padding: 0 1rem; }
+      nav, .item { display: flex; gap: 1rem; align-items: center; justify-content: space-between; }
+      .item { border-top: 1px solid #ccc; padding: 1rem 0; }
+      .messages { padding: 0; list-style: none; }
+      .error { color: #a00; } .success { color: #075; }
+      input, button { padding: .5rem; margin: .25rem 0; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <nav>
+        <a href="{{ url_for('web.index') }}">Demo Store</a>
+        {% if session.get('access_token') %}
+          <a href="{{ url_for('web.orders') }}">My orders</a>
+          <form method="post" action="{{ url_for('web.logout') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit">Sign out</button>
+          </form>
+        {% else %}
+          <a href="{{ url_for('web.login') }}">Sign in</a>
+          <a href="{{ url_for('web.register') }}">Register</a>
+        {% endif %}
+      </nav>
+    </header>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <ul class="messages">
+          {% for category, message in messages %}<li class="{{ category }}">{{ message }}</li>{% endfor %}
+        </ul>
+      {% endif %}
+    {% endwith %}
+    <main>{% block content %}{% endblock %}</main>
+  </body>
+</html>

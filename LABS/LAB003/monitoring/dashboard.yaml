@@ -1,0 +1,49 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ecommerce-dashboard
+  namespace: monitoring
+  labels:
+    grafana_dashboard: "1"
+data:
+  ecommerce.json: |
+    {
+      "uid": "ecommerce-observability",
+      "title": "E-commerce - applicazioni e MySQL",
+      "schemaVersion": 39,
+      "version": 1,
+      "refresh": "30s",
+      "timezone": "browser",
+      "panels": [
+        {
+          "id": 1, "type": "timeseries", "title": "Richieste HTTP al secondo",
+          "gridPos": {"x": 0, "y": 0, "w": 12, "h": 8},
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "targets": [{"expr": "sum by (service, status) (rate(ecommerce_http_requests_total[5m]))", "legendFormat": "{{service}} {{status}}"}]
+        },
+        {
+          "id": 2, "type": "timeseries", "title": "Latenza HTTP p95 (secondi)",
+          "gridPos": {"x": 12, "y": 0, "w": 12, "h": 8},
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "targets": [{"expr": "histogram_quantile(0.95, sum by (le, service) (rate(ecommerce_http_request_duration_seconds_bucket[5m])))", "legendFormat": "{{service}}"}]
+        },
+        {
+          "id": 3, "type": "timeseries", "title": "MySQL: connessioni e thread attivi",
+          "gridPos": {"x": 0, "y": 8, "w": 12, "h": 8},
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "targets": [
+            {"expr": "mysql_global_status_threads_connected", "legendFormat": "Connessi"},
+            {"expr": "mysql_global_status_threads_running", "legendFormat": "Attivi"}
+          ]
+        },
+        {
+          "id": 4, "type": "timeseries", "title": "Stato dei target applicativi e MySQL",
+          "gridPos": {"x": 12, "y": 8, "w": 12, "h": 8},
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "targets": [
+            {"expr": "up{namespace=~\"ecommerce|monitoring\", service=~\".*metrics|ecommerce-mysql-exporter\"}", "legendFormat": "{{service}}"},
+            {"expr": "mysql_up", "legendFormat": "MySQL"}
+          ]
+        }
+      ]
+    }
