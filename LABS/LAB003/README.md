@@ -35,6 +35,7 @@ kind/cluster.yaml        Cluster kind a 4 nodi (1 control-plane + 3 worker)
 k8s/                     Manifest Kubernetes
 policies/                Policy Kyverno usata dall'audit locale
 monitoring/              Deployment e configurazione Prometheus, Grafana ed exporter
+ethical-hacking/         Manuale e simulazioni autorizzate non distruttive
 reports/kubernetes-audit/ Copia dei report storici dell'audit Kubernetes
 scripts/                 Build, deploy, rimozione e analisi di sicurezza PowerShell
 docker-compose.yml       Stack locale
@@ -59,6 +60,8 @@ Gli script PowerShell disponibili sono:
 | `scripts\deploy-kubernetes.ps1` | Deploy dei componenti Kubernetes nel context indicato. |
 | `scripts\undeploy-kubernetes.ps1` | Rimozione delle risorse applicative nominate, preservando PVC e Secret. |
 | `scripts\destroy-kubernetes.ps1` | Eliminazione dell'intero namespace, previa conferma esplicita. |
+
+Per il laboratorio di sicurezza e le simulazioni su ambiente autorizzato, consulta il [manuale di ethical hacking](ethical-hacking/manuale.md).
 
 ## Prerequisiti
 
@@ -410,12 +413,12 @@ Per usare il nome `ecommerce.local` invece di `localhost`, aggiungi `127.0.0.1 e
 
 ## Monitoraggio con Prometheus e Grafana
 
-La directory `monitoring\` contiene la configurazione per il cluster kind su Docker Desktop:
+La directory `monitoring\` contiene la configurazione per Kubernetes su Docker Desktop:
 
 | File | Funzione |
 |---|---|
-| `deploy-monitoring.ps1` | Installa o aggiorna lo stack, prepara gli account e avvia build, rollout e verifica della telemetria. |
-| `deploy-app-metrics.ps1` | Ricostruisce le tre immagini Flask, le carica nei nodi kind e abilita le metriche nei Deployment. |
+| `deploy-monitoring.ps1` | Installa o aggiorna lo stack, prepara gli account e abilita e verifica la telemetria. |
+| `deploy-app-metrics.ps1` | Abilita le metriche nei tre Deployment, senza modificare le immagini. |
 | `verify-monitoring.ps1` | Controlla tramite Prometheus la disponibilità delle metriche applicative, MySQL, Kubernetes e nodo. |
 | `open-grafana.ps1` | Apre un port-forward Grafana esclusivamente su `127.0.0.1`. |
 | `values.yaml` | Configura il chart Helm, la persistenza e l'individuazione dei ServiceMonitor. |
@@ -425,32 +428,42 @@ La directory `monitoring\` contiene la configurazione per il cluster kind su Doc
 
 ### Prerequisiti e deployment
 
-Servono Docker Desktop e il cluster avviati, `kubectl`, Helm 3, `kind`, accesso Internet ai chart e alle immagini, StorageClass `standard` e privilegi Kubernetes per creare risorse e CRD a livello cluster. Lo stack usa il chart `kube-prometheus-stack` **69.8.2**, con Prometheus Operator, kube-state-metrics, node-exporter e Grafana. Alertmanager è disabilitato: non viene configurato alcun invio di notifiche. I comandi seguenti operano sul cluster kind chiamato `desktop` e sul context `docker-desktop`; verifica entrambi se usi un ambiente diverso.
+Servono Docker Desktop e il cluster avviati, `kubectl`, Helm 3, accesso Internet ai chart e alle immagini dello stack, StorageClass `standard` e privilegi Kubernetes per creare risorse e CRD a livello cluster. Le immagini applicative già distribuite devono contenere la strumentazione Prometheus e la relativa dipendenza: il monitoraggio non le costruisce né le sostituisce. Lo stack usa il chart `kube-prometheus-stack` **69.8.2**, con Prometheus Operator, kube-state-metrics, node-exporter e Grafana. Alertmanager è disabilitato: non viene configurato alcun invio di notifiche. I comandi seguenti usano il context `docker-desktop`; verifica che sia quello desiderato.
 
-Su questa macchina Helm 3.18.6 e kind 0.33.0 sono stati installati in `%LOCALAPPDATA%\EcommerceMonitoring\bin`; gli script aggiungono tale cartella al PATH del processo. Su altre macchine installa le CLI ufficiali nel PATH o nella stessa cartella. L'installazione richiede risorse aggiuntive in Docker Desktop, oltre a spazio per due PVC: 10 GiB per Prometheus e 2 GiB per Grafana. Lo storage local-path non è un backup né storage replicato.
+I Dockerfile delle tre app impostano `METRICS_ENABLED=true` per default e dichiarano la porta interna `9100`, senza pubblicarla sull'host; anche i manifest Kubernetes impostano esplicitamente la variabile a `true`. Per disabilitare le metriche imposta `false` nel container o nel Deployment; l'applicazione dei manifest o lo script di monitoring la reimpostano a `true`. La modifica dei Dockerfile non aggiorna immagini e Pod già esistenti: costruisci e distribuisci separatamente le nuove immagini quando necessario.
+
+Su questa macchina Helm 3.18.6 è disponibile in `%LOCALAPPDATA%\EcommerceMonitoring\bin`; lo script di deployment aggiunge tale cartella all'inizio del PATH del processo, dando precedenza a un eventuale Helm installato lì rispetto a quello globale. Il controllo delle release in corso usa `helm list --pending`, disponibile in Helm 3 e 4; il deployment completo è stato verificato con Helm 3. L'installazione richiede risorse aggiuntive in Docker Desktop, oltre a spazio per due PVC: 10 GiB per Prometheus e 2 GiB per Grafana. Lo storage local-path non è un backup né storage replicato.
 
 Con il deployment e-commerce e MySQL già funzionanti:
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\monitoring\deploy-monitoring.ps1 -Context docker-desktop -KindCluster desktop
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\monitoring\deploy-monitoring.ps1 -Context docker-desktop
 ```
 
 Lo script:
 
 1. Verifica context, nodi, StorageClass, Deployment e disponibilità di MySQL; crea il namespace `monitoring` se necessario.
-2. Crea e riutilizza i Secret per Grafana e per un account MySQL dedicato `ecommerce_metrics`@`%`. La password è generata casualmente e non è passata negli argomenti; non viene sostituita se esiste già. Se l'account esiste ma manca il Secret, si interrompe invece di modificarlo. L'account viene creato senza privilegi `SELECT` sulle tabelle applicative: l'exporter raccoglie solo status e variabili globali, disabilitando i collector di replica, InnoDB e query response time attivi per default. L'account `%` è raggiungibile da host diversi se la rete lo permette: proteggi l'accesso a MySQL e verifica l'enforcement delle NetworkPolicy.
+2. Crea, se non esiste, il Secret `monitoring-grafana-admin` con utente `admin` e password casuale, e configura Grafana per usarlo. Riutilizza un Secret esistente senza sostituire le credenziali; se manca ma esistono già release Helm o PVC Grafana, si interrompe per evitare di perdere l'accesso. Prepara anche il Secret e l'account MySQL dedicato `ecommerce_metrics`@`%`, senza passare la password negli argomenti. Se l'account esiste ma manca il Secret, si interrompe invece di modificarlo. L'account viene creato senza privilegi `SELECT` sulle tabelle applicative: l'exporter raccoglie solo status e variabili globali, disabilitando i collector di replica, InnoDB e query response time attivi per default. L'account `%` è raggiungibile da host diversi se la rete lo permette: proteggi l'accesso a MySQL e verifica l'enforcement delle NetworkPolicy.
 3. Installa lo stack Helm nel namespace `monitoring`, con dashboard Kubernetes e dashboard e-commerce, e aggiunge le NetworkPolicy per consentire a Prometheus la porta metriche delle app e all'exporter l'accesso a MySQL. Le policy sono additive rispetto a quelle esistenti.
-4. Ricostruisce backend, frontend e backoffice con un tag univoco, carica le immagini nel cluster kind e aggiorna i tre Deployment, attendendone il rollout. Questo riavvia le applicazioni e può causare una breve interruzione. Non elimina né rigenera la PVC MySQL o i Secret dell'applicazione.
-5. Attende e controlla le metriche via API Prometheus. Se build, rollout o verifica falliscono lo script termina con errore; risorse e rollout già eseguiti restano sul cluster e vanno ispezionati prima di riprovare.
+4. Imposta `METRICS_ENABLED=true` nei tre Deployment e attende il rollout, mantenendo immagini e relative policy di pull invariate. Una modifica del template riavvia i Pod e può causare una breve interruzione. Non elimina né rigenera la PVC MySQL o i Secret dell'applicazione.
+5. Attende e controlla le metriche via API Prometheus. Se rollout o verifica falliscono lo script termina con errore; risorse e rollout già eseguiti restano sul cluster e vanno ispezionati prima di riprovare. Se le immagini non contengono la strumentazione, la verifica delle metriche fallisce: prepara e distribuisci separatamente immagini compatibili.
 
-Per eseguire nuovamente solo la build e il rollout delle applicazioni o solo la verifica:
+Per abilitare nuovamente le metriche nelle applicazioni o eseguire solo la verifica:
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\monitoring\deploy-app-metrics.ps1 -Context docker-desktop -KindCluster desktop
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\monitoring\deploy-app-metrics.ps1 -Context docker-desktop
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\monitoring\verify-monitoring.ps1 -Context docker-desktop
 ```
 
-La configurazione del monitoraggio dei Deployment è applicata al cluster dallo script: dopo un successivo redeploy delle applicazioni verifica che le metriche siano ancora abilitate e, se necessario, ripeti `deploy-app-metrics.ps1`. I tag univoci evitano di riutilizzare immagini precedenti con `IfNotPresent`.
+La configurazione del monitoraggio dei Deployment è applicata al cluster dallo script: dopo un successivo redeploy delle applicazioni verifica che le metriche siano ancora abilitate e, se necessario, ripeti `deploy-app-metrics.ps1`.
+
+Per verificare l'abilitazione delle metriche e i rollout con comandi simulati, senza modificare il cluster:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tests\test_deploy_app_metrics.ps1
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tests\test_monitoring_helm_pending.ps1
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tests\test_monitoring_grafana_secret.ps1
+```
 
 ### Accesso a Grafana e dati raccolti
 
@@ -467,7 +480,7 @@ $encoded = kubectl --context docker-desktop -n monitoring get secret monitoring-
 [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($encoded))
 ```
 
-Il comando mostra la password nel terminale: non condividerla. Dopo un cambio password nell'interfaccia, il Secret conserva la password iniziale e non rappresenta necessariamente quella corrente; il database Grafana è sul PVC.
+Il comando mostra la password nel terminale: non condividerla. Il Secret è creato dallo script, non è il Secret `monitoring-grafana` menzionato nelle note standard del chart Helm, che vengono nascoste perché non adatte a questa configurazione e a PowerShell. Se il deployment si interrompe prima della creazione, il Secret potrebbe non esistere. Dopo un cambio password nell'interfaccia, il Secret conserva la password iniziale e non rappresenta necessariamente quella corrente; il database Grafana è sul PVC.
 
 Prometheus conserva i campioni per 7 giorni. Le tre app espongono su una porta interna separata `9100` contatori HTTP, durata delle richieste e metriche del processo Python; i label usano i template delle route, non URL completi o dati delle richieste. La strumentazione è pensata per il processo Flask singolo usato dalla demo, non per un server multiprocesso. MySQL exporter espone le statistiche globali sulla porta interna `9104`. Lo stack raccoglie anche metriche di oggetti e nodi Kubernetes; la disponibilità dei singoli endpoint del control plane dipende dalla configurazione kind. Non sono raccolti log, trace distribuite o metriche di business. Le metriche non sono autenticate: non pubblicare le porte degli exporter e verifica che il CNI faccia rispettare le NetworkPolicy.
 

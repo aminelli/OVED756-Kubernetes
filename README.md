@@ -35,6 +35,7 @@ kind/cluster.yaml        Cluster kind a 4 nodi (1 control-plane + 3 worker)
 k8s/                     Manifest Kubernetes
 policies/                Policy Kyverno usata dall'audit locale
 monitoring/              Deployment e configurazione Prometheus, Grafana ed exporter
+ethical-hacking/         Manuale e simulazioni autorizzate non distruttive
 reports/kubernetes-audit/ Copia dei report storici dell'audit Kubernetes
 scripts/                 Build, deploy, rimozione e analisi di sicurezza PowerShell
 docker-compose.yml       Stack locale
@@ -59,6 +60,8 @@ Gli script PowerShell disponibili sono:
 | `scripts\deploy-kubernetes.ps1` | Deploy dei componenti Kubernetes nel context indicato. |
 | `scripts\undeploy-kubernetes.ps1` | Rimozione delle risorse applicative nominate, preservando PVC e Secret. |
 | `scripts\destroy-kubernetes.ps1` | Eliminazione dell'intero namespace, previa conferma esplicita. |
+
+Per il laboratorio di sicurezza e le simulazioni su ambiente autorizzato, consulta il [manuale di ethical hacking](ethical-hacking/manuale.md).
 
 ## Prerequisiti
 
