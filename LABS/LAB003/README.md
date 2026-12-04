@@ -35,7 +35,7 @@ kind/cluster.yaml        Cluster kind a 4 nodi (1 control-plane + 3 worker)
 k8s/                     Manifest Kubernetes
 policies/                Policy Kyverno usata dall'audit locale
 monitoring/              Deployment e configurazione Prometheus, Grafana ed exporter
-scripts/                 Deploy, rimozione e analisi di sicurezza PowerShell
+scripts/                 Build, deploy, rimozione e analisi di sicurezza PowerShell
 docker-compose.yml       Stack locale
 docker-compose.proxy.yml NGINX Docker sulla rete kind per l'accesso al cluster
 nginx/default.conf       Reverse proxy verso i NodePort frontend, backend e backoffice
@@ -49,6 +49,7 @@ Gli script PowerShell disponibili sono:
 
 | Script | Funzione |
 |---|---|
+| `scripts\build-images.ps1` | Build locale delle tre immagini applicative con tag `:dev`. |
 | `scripts\scan-image.ps1` | Scansione di una singola immagine Docker locale. |
 | `scripts\scan-images.ps1` | Scansione delle quattro immagini del progetto e dei file di configurazione. |
 | `scripts\install-kubernetes-audit-tools.ps1` | Installazione locale degli strumenti mancanti per l'audit Kubernetes. |
@@ -309,6 +310,14 @@ Il context è obbligatorio ed è passato a ogni comando `kubectl`. Lo script app
 Lo script **non** costruisce o importa immagini, né avvia il proxy Docker o applica Ingress e HPA. Con `imagePullPolicy: IfNotPresent`, ricostruire lo stesso tag non aggiorna automaticamente i Pod già avviati: distribuisci immagini con tag nuovi e adegua i manifest per un aggiornamento affidabile. Per preparare le immagini o eseguire il deploy manualmente, segui la procedura successiva.
 
 ### Build immagini e manifest manuali
+
+Per costruire localmente le tre immagini applicative con i tag usati dai manifest:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\build-images.ps1
+```
+
+Lo script usa la radice del progetto come contesto anche se avviato da un'altra directory. Non costruisce MySQL, non carica immagini in kind e non modifica il deployment. In alternativa, dalla radice del progetto:
 
 ```powershell
 docker build -f backend/Dockerfile -t ecommerce-backend:dev .
