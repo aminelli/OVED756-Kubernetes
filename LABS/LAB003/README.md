@@ -35,12 +35,14 @@ kind/cluster.yaml        Cluster kind a 4 nodi (1 control-plane + 3 worker)
 k8s/                     Manifest Kubernetes
 policies/                Policy Kyverno usata dall'audit locale
 monitoring/              Deployment e configurazione Prometheus, Grafana ed exporter
+reports/kubernetes-audit/ Copia dei report storici dell'audit Kubernetes
 scripts/                 Build, deploy, rimozione e analisi di sicurezza PowerShell
 docker-compose.yml       Stack locale
 docker-compose.proxy.yml NGINX Docker sulla rete kind per l'accesso al cluster
 nginx/default.conf       Reverse proxy verso i NodePort frontend, backend e backoffice
 requirements-app.txt     Dipendenze runtime fissate
 requirements-dev.txt     Dipendenze per i test
+matrice-cis-kubernetes.md Matrice di copertura e limiti CIS Kubernetes
 prompting-base.md        Prompt iniziale
 prompting-base-migliorato.md Prompt migliorato usato per il progetto
 ```
@@ -177,6 +179,8 @@ Le scansioni possono segnalare vulnerabilità nelle immagini base o nelle dipend
 
 ### Audit di hardening Kubernetes
 
+La [matrice CIS Kubernetes](matrice-cis-kubernetes.md) documenta copertura, evidenze storiche e controlli da verificare; non costituisce un'attestazione di conformità.
+
 Per analizzare il namespace `ecommerce`, i manifest locali e, dove necessario, nodi e RBAC del cluster:
 
 ```powershell
@@ -225,7 +229,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tests\test_undeploy_ku
 
 #### Risultato dell'audit del 3 dicembre 2026
 
-L'esecuzione sul context `docker-desktop`, namespace `ecommerce`, ha prodotto il riepilogo locale in `%LOCALAPPDATA%\EcommerceKubeAudit\reports\20261203-221046-a5451099557a43b6aad2dbd56112e2d3\summary.json`. È una **fotografia storica**, non una verifica dello stato corrente:
+L'esecuzione sul context `docker-desktop`, namespace `ecommerce`, ha prodotto un [riepilogo storico](reports/kubernetes-audit/20261203-221046-a5451099557a43b6aad2dbd56112e2d3/summary.json), copiato nel progetto insieme agli altri report e log dell'esecuzione. È una **fotografia storica**, non una verifica dello stato corrente. I percorsi assoluti nel riepilogo restano quelli originali; i file corrispondenti sono nella stessa cartella della copia.
 
 - Kubescape, KubeLinter, kube-score, Kyverno, kubeaudit e rbac-tool hanno segnalato rilievi; rbac-tool ne ha riportati 17 a livello cluster.
 - KubeLinter ha segnalato il filesystem root scrivibile del container MySQL; Kyverno ha segnalato su tutti e quattro i workload l'assenza di `automountServiceAccountToken: false` esplicito nei manifest analizzati.
