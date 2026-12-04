@@ -1,13 +1,12 @@
 [CmdletBinding()]
 param(
-    [Parameter(Mandatory = $true)][ValidateNotNullOrEmpty()][string]$Context,
-    [Parameter(Mandatory = $true)][ValidatePattern('^[a-z0-9][a-z0-9-]*$')][string]$KindCluster
+    [Parameter(Mandatory = $true)][ValidateNotNullOrEmpty()][string]$Context
 )
 
 $ErrorActionPreference = 'Stop'
 $toolDirectory = Join-Path $env:LOCALAPPDATA 'EcommerceMonitoring\bin'
 if (Test-Path -LiteralPath $toolDirectory) { $env:PATH = "$toolDirectory;$env:PATH" }
-foreach ($command in @('kubectl', 'docker', 'kind', 'helm')) {
+foreach ($command in @('kubectl', 'helm')) {
     if (-not (Get-Command $command -ErrorAction SilentlyContinue)) { throw "$command is required in PATH." }
 }
 
@@ -55,12 +54,6 @@ foreach ($app in @('backend', 'frontend', 'backoffice')) {
 }
 $nodes = (Invoke-Kubectl @('get', 'nodes', '-o', 'json') | Out-String) | ConvertFrom-Json
 if (-not $nodes.items) { throw 'The cluster has no nodes.' }
-foreach ($node in $nodes.items) {
-    if ($node.spec.providerID -cne "kind://docker/$KindCluster/$($node.metadata.name)") {
-        throw "The selected context does not match kind cluster $KindCluster."
-    }
-}
-
 $namespace = Invoke-Kubectl @('get', 'namespace', 'monitoring', '--ignore-not-found', '-o', 'name')
 if (-not $namespace) { $null = Invoke-Kubectl @('create', 'namespace', 'monitoring') }
 $releaseJson = & helm --kube-context $Context --namespace monitoring list --all --filter '^monitoring$' -o json
@@ -113,7 +106,7 @@ foreach ($manifest in @('dashboard.yaml', 'mysql-exporter.yaml', 'app-metrics.ya
     $null = Invoke-Kubectl @('apply', '-f', (Join-Path $PSScriptRoot $manifest))
 }
 $null = Invoke-Kubectl @('-n', 'monitoring', 'rollout', 'status', 'deployment/ecommerce-mysql-exporter', '--timeout=240s')
-& (Join-Path $PSScriptRoot 'deploy-app-metrics.ps1') -Context $Context -KindCluster $KindCluster
+& (Join-Path $PSScriptRoot 'deploy-app-metrics.ps1') -Context $Context
 & (Join-Path $PSScriptRoot 'verify-monitoring.ps1') -Context $Context
 Write-Host 'Monitoring resources installed and telemetry verified.'
 Write-Host "Open Grafana with: .\monitoring\open-grafana.ps1 -Context $Context"
